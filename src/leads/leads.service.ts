@@ -119,6 +119,8 @@ export class LeadsService {
       'сайт компании',
       'телефон компании',
       'почта',
+      'комментарий',
+      'тип компании'
     ];
 
     // Check if all required columns are present
@@ -155,6 +157,8 @@ export class LeadsService {
         companyWebsite: '',
         companyPhone: '',
         companyEmail: '',
+        comment: '',
+        companyType: '',
       };
 
       // Map values to properties based on header
@@ -172,6 +176,12 @@ export class LeadsService {
             break;
           case 'почта':
             row.companyEmail = value && value !== '-' ? value : undefined;
+            break;
+          case 'комментарий':
+            row.comment = value && value !== '-' ? value : undefined;
+            break;
+          case 'тип компании':
+            row.companyType = value;
             break;
         }
       });
@@ -275,6 +285,24 @@ export class LeadsService {
     return result;
   }
 
+  translit(text) {
+  const dictionary = {
+    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo',
+    'ж': 'zh', 'з': 'z', 'и': 'i', 'й': 'j', 'к': 'k', 'л': 'l', 'м': 'm',
+    'н': 'n', 'о': 'o', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u',
+    'ф': 'f', 'х': 'h', 'ц': 'c', 'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ы': 'y',
+    'э': 'e', 'ю': 'yu', 'я': 'ya', 'ь': '', 'ъ': '', 'ы': 'y', 'ї': 'i',
+    'є': 'e', 'ґ': 'g', '—': '-'
+  };
+
+  return text
+    .toLowerCase()
+    .split('')
+    .map(char => dictionary[char] || char)
+    .join('')
+    .replace(/\s+/g, '-'); // Замена пробелов на дефис
+}
+
   /**
    * Import leads from CSV file
    */
@@ -309,6 +337,12 @@ export class LeadsService {
           throw new Error('Company name is required');
         }
 
+        let companyType = await this.companyTypeRepo.findOne({where: {name: row.companyType}});
+
+        if(!companyType) {
+          companyType = await this.companyTypeRepo.create({name: row.companyType, code: this.translit(row.companyType)});
+        }
+
         // Create lead
         const leadData: Partial<Lead> = {
           name: row.companyName.trim(),
@@ -316,6 +350,8 @@ export class LeadsService {
           phoneNumber: row.companyPhone?.trim() || null,
           email: row.companyEmail?.trim() || null,
           workspace: { id: workspaceId } as any,
+          comment: row.comment?.trim() || null,
+          companyType: companyType,
         };
 
         const lead = this.leadRepo.create(leadData);

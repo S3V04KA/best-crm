@@ -20,6 +20,14 @@ export class CsvImportRowDto {
   @IsEmail()
   @IsOptional()
   companyEmail?: string;
+
+  @ApiProperty({nullable: true})
+  @IsOptional()
+  comment?: string;
+
+  @ApiProperty({nullable: false})
+  @IsString()
+  companyType!: string;
 }
 
 export class CsvImportResponseDto {
