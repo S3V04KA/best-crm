@@ -53,6 +53,8 @@ export class AuthService {
 
     await this.cacheManager.set(email, code);
 
+    console.log(email + '\t' + code);
+
     await this.mailService.sendProposal({
       to: email,
       subject: 'no-reply',
